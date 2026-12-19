@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de precios en Lux</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;display:flex;justify-content:center;padding:24px;margin:0}
+.card{background:#1e293b;border-radius:16px;padding:24px;max-width:420px;width:100%}
+label{display:block;margin-bottom:12px;font-size:14px}
+input{width:100%;box-sizing:border-box;margin-top:4px;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:16px}
+button{width:100%;padding:14px;border:none;border-radius:12px;background:#f59e0b;color:#111827;font-size:16px;font-weight:700;cursor:pointer}
+#resultado{margin-top:16px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="card">
+<h2>🧮 Calculadora de precios</h2>
+<p>El cálculo corre en WebAssembly compilado desde Lux.</p>
+<label>Producto (Q)<input id="producto" type="number" value="145"></label>
+<label>Envío (Q)<input id="envio" type="number" value="40"></label>
+<label>Descuento (%)<input id="descuento" type="number" value="0"></label>
+<button id="calcular">Calcular con Lux</button>
+<div id="resultado">Cargando Lux…</div>
+</div>
+<script>
+let totalFn=null;
+fetch('calculadora.wasm')
+  .then(r=>r.arrayBuffer())
+  .then(bytes=>WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:{fd_write:()=>0}}))
+  .then(({instance})=>{totalFn=instance.exports.total;calcular();});
+const val=id=>parseInt(document.getElementById(id).value,10)||0;
+function calcular(){
+  if(!totalFn)return;
+  const total=Number(totalFn(BigInt(val('producto')),BigInt(val('envio')),BigInt(val('descuento'))));
+  document.getElementById('resultado').innerHTML=
+    '<b>TOTAL A PAGAR: Q'+total+'</b><br>En 3 cuotas: Q'+Math.floor(total/3)+
+    ' cada una<br>En 6 cuotas: Q'+Math.floor(total/6)+' cada una';
+}
+document.getElementById('calcular').addEventListener('click',calcular);
+</script>
+</body>
+</html>
